@@ -81,6 +81,9 @@ Lista completa em [`.env.example`](.env.example).
 | `MAIL_FROM` | `Gym Work <no-reply@gymwork.local>` | não |
 | `STORAGE_DIR` | `./data/uploads` | sim (pasta privada das fotos) |
 | `STORAGE_URL_SECRET` | segredo de dev | sim (mínimo 32 caracteres aleatórios) |
+| `R2_BUCKET` | vazio | não (com ele, as fotos vão para o Cloudflare R2 em vez de `STORAGE_DIR`) |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | vazios | só com `R2_BUCKET` |
+| `S3_ENDPOINT`, `S3_REGION` | endpoint do R2, `auto` | não (outro serviço compatível com S3) |
 
 ## Autenticação
 

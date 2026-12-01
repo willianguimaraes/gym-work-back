@@ -23,7 +23,7 @@ class StorageTest {
     Path dir;
 
     private StorageProperties properties() {
-        return new StorageProperties(dir.toString(), SECRET, Duration.ofMinutes(5));
+        return new StorageProperties(dir.toString(), SECRET, Duration.ofMinutes(5), null);
     }
 
     @Test
@@ -53,14 +53,14 @@ class StorageTest {
         assertThat(signer.verify(null)).isEmpty();
 
         SignedUrlService otherSecret = new SignedUrlService(
-                new StorageProperties(dir.toString(), SECRET + "-other", Duration.ofMinutes(5)), Clock.systemUTC());
+                new StorageProperties(dir.toString(), SECRET + "-other", Duration.ofMinutes(5), null), Clock.systemUTC());
         assertThat(otherSecret.verify(token)).isEmpty();
     }
 
     @Test
     void secretMustBeLongEnough() {
         assertThatThrownBy(() -> new SignedUrlService(
-                new StorageProperties(dir.toString(), "short", Duration.ofMinutes(5)), Clock.systemUTC()))
+                new StorageProperties(dir.toString(), "short", Duration.ofMinutes(5), null), Clock.systemUTC()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
