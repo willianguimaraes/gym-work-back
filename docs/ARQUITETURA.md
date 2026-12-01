@@ -210,7 +210,7 @@ sequenceDiagram
 
     F->>A: POST /api/auth/login (email, senha)
     A->>D: valida BCrypt
-    A-->>F: { accessToken (15 min) } + Set-Cookie refresh (HttpOnly, 30 dias)
+    A-->>F: { accessToken (30 min) } + Set-Cookie refresh (HttpOnly, 30 dias)
     Note over F: accessToken fica só na memória (Pinia)
 
     F->>A: GET /api/... Authorization: Bearer accessToken
@@ -230,7 +230,7 @@ sequenceDiagram
     A-->>F: cookie apagado
 ```
 
-- **Access token**: JWT HS256, 15 minutos, guardado só em memória. Ao recarregar a página, o frontend chama `/refresh` e recupera a sessão.
+- **Access token**: JWT HS256, 30 minutos, guardado só em memória. Ao recarregar a página, o frontend chama `/refresh` e recupera a sessão.
 - **Refresh token**: valor aleatório de 256 bits, guardado no banco como hash SHA-256, enviado em cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`. JavaScript não consegue lê-lo, o que protege contra XSS.
 - **Rotação e revogação**: cada uso gera um novo refresh. Reuso de um token antigo revoga a família inteira. Trocar a senha ou excluir a conta revoga todos os tokens do usuário.
 - **Várias abas** (definido na Etapa 2): o frontend serializa a renovação entre abas com a Web Locks API, e o backend tolera por 10 segundos o reuso de um token recém-trocado (responde 401 sem revogar a família). Fora dessa janela, reuso continua sendo tratado como roubo.

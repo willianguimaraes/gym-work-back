@@ -41,7 +41,7 @@ server:
 app:
   jwt:
     secret: ${JWT_SECRET}
-    expiration: ${JWT_EXPIRATION:PT15M}
+    expiration: ${JWT_EXPIRATION:PT30M}
     issuer: gym-work-api
   auth:
     refresh-token-ttl: ${REFRESH_TOKEN_TTL:P30D}
