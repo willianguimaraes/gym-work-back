@@ -59,6 +59,14 @@ app:
     local-dir: ${STORAGE_DIR}
     url-secret: ${STORAGE_URL_SECRET}
     url-ttl: PT5M
+    # Com R2_BUCKET definido as fotos vão para o Cloudflare R2 (ou outro S3 via S3_ENDPOINT);
+    # sem ele ficam em local-dir. O bucket é privado: o acesso continua pelas URLs assinadas.
+    s3:
+      bucket: ${R2_BUCKET:}
+      endpoint: ${S3_ENDPOINT:https://${R2_ACCOUNT_ID:}.r2.cloudflarestorage.com}
+      region: ${S3_REGION:auto}
+      access-key: ${R2_ACCESS_KEY_ID:}
+      secret-key: ${R2_SECRET_ACCESS_KEY:}
 
 management:
   endpoints:

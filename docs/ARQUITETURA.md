@@ -61,7 +61,7 @@ flowchart LR
         CTRL["Controllers<br/>(DTOs + Bean Validation)"]
         SVC["Services<br/>(regras de negócio + checagem de dono)"]
         REPO["Repositories<br/>Spring Data JPA"]
-        STO["StorageService<br/>(local → S3 no futuro)"]
+        STO["StorageService<br/>(disco ou Cloudflare R2)"]
         MAIL["MailService"]
     end
 
@@ -196,7 +196,7 @@ Defesa em três camadas:
 2. **Banco** — as tabelas filhas referenciam o pai por **FK composta** `(parent_id, user_id)`. Assim, o PostgreSQL rejeita, por exemplo, uma série de um usuário pendurada na sessão de outro, mesmo se houver bug no código.
 3. **Testes** — uma suíte de integração (Testcontainers) cria dois usuários e verifica que o usuário B recebe 404 em **todos** os endpoints de leitura, edição, exclusão e exportação de recursos do usuário A.
 
-**Arquivos (fotos):** nunca são servidos por URL pública. A API gera uma **URL assinada de curta duração** (HMAC + expiração de 5 min) só para o dono da foto. Isso funciona com `<img src>`, que não envia o header `Authorization`, e é o mesmo modelo de URL pré-assinada do S3 — a troca para S3 depois é só uma nova implementação de `StorageService`.
+**Arquivos (fotos):** nunca são servidos por URL pública. A API gera uma **URL assinada de curta duração** (HMAC + expiração de 5 min) só para o dono da foto. Isso funciona com `<img src>`, que não envia o header `Authorization`, e é o mesmo modelo de URL pré-assinada do S3. Em produção os arquivos ficam num bucket privado do Cloudflare R2 (v1.1); a API lê do bucket e entrega pela URL assinada, então o navegador nunca acessa o bucket.
 
 **Logs:** senhas, tokens e o header `Authorization` nunca são logados.
 
@@ -376,7 +376,7 @@ gym-work-back/
 │   ├── progression/     # análise de progressão, volume, histórico por exercício
 │   ├── assessment/      # avaliações, medidas, fotos
 │   ├── report/          # geração de texto, análise, exportação
-│   ├── storage/         # StorageService (local; S3 depois), URLs assinadas
+│   ├── storage/         # StorageService (disco ou S3/R2), URLs assinadas
 │   ├── mail/            # envio de e-mails
 │   └── common/          # exceções, ProblemDetail, paginação, entidade base
 │       (cada módulo: controller/ service/ repository/ domain/ dto/)
@@ -517,7 +517,7 @@ Cada etapa termina com: build e testes passando, verificação no navegador em t
 
 **Decisões de implementação da Etapa 6** (sem mudar nenhuma das ambiguidades A1–A14):
 
-- **Storage:** `StorageService` com implementação em disco (`STORAGE_DIR`, fora de qualquer pasta servida). A chave do arquivo é aleatória (`photos/{uuid}.jpg`), sem o ID do usuário. Trocar por S3 é uma nova implementação da interface.
+- **Storage:** `StorageService` com implementação em disco (`STORAGE_DIR`, fora de qualquer pasta servida). A chave do arquivo é aleatória (`photos/{uuid}.jpg`), sem o ID do usuário. Desde a v1.1 há também `S3StorageService` (AWS SDK v2, cliente HTTP do JDK), usado quando `R2_BUCKET` está definido: bucket privado no Cloudflare R2, mesmas chaves e mesma URL assinada. Sem bucket, continua o disco (desenvolvimento e testes).
 - **URL assinada:** `/api/files/{token}`, com token = chave + vencimento assinados com HMAC-SHA256 (`STORAGE_URL_SECRET`), válido por 5 minutos. A resposta de cada foto já traz a URL; o app pede outra se ela vencer. Token inválido, vencido ou de arquivo apagado → 404.
 - **Validação do arquivo:** tipo real pelos primeiros bytes (JPEG, PNG ou WebP), até 10 MB e até 12 fotos por avaliação. Nome e Content-Type enviados são ignorados.
 - **Privacidade:** o app reduz a foto (máx. 1600 px) e a regrava em JPEG antes do envio, o que remove os metadados EXIF, inclusive a localização GPS. Uploads feitos direto na API (fora do app) guardam o arquivo como veio.
