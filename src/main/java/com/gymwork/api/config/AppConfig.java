@@ -1,5 +1,6 @@
 package com.gymwork.api.config;
 
+import com.gymwork.api.push.PushProperties;
 import com.gymwork.api.storage.StorageProperties;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -10,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
-@EnableConfigurationProperties(StorageProperties.class)
+@EnableConfigurationProperties({StorageProperties.class, PushProperties.class})
 @EnableJpaAuditing
 @EnableAsync
 @EnableScheduling

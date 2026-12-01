@@ -61,6 +61,26 @@ os entrega por URL assinada, então não precisa de acesso público, domínio ne
 Com `R2_BUCKET` preenchido, o log de start mostra `Fotos no bucket ...`. Se faltar alguma das outras
 três, a API não sobe e o log diz qual configurar.
 
+## 2.2 Notificações — chaves VAPID (aviso de fim do descanso)
+
+O aviso de fim do descanso chega como notificação, com som e vibração, mesmo com o celular
+bloqueado. O envio é assinado com um par de chaves VAPID, gerado uma vez. Sem as chaves, o app
+funciona normalmente e só não oferece o aviso.
+
+1. Gere o par (precisa do Node instalado). O comando só imprime no seu terminal:
+
+   ```powershell
+   node -e "const c=require('crypto');const k=c.generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),Buffer.from(k.x,'base64url'),Buffer.from(k.y,'base64url')]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+k.d)"
+   ```
+
+2. Variáveis no Render: `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` com os valores impressos. A
+   privada é segredo: fica só no Render.
+3. `VAPID_SUBJECT` é opcional. Sem ela, vale o `FRONTEND_URL`, que já começa com `https://`. A Apple
+   recusa os avisos (`BadJwtToken`) se o subject não começar com `https://` ou `mailto:`.
+
+Trocar as chaves depois desativa as notificações já ativadas: cada aparelho precisa ativar de novo
+em **Mais → Perfil → Preferências**.
+
 ## 3. Segredos
 
 Gere dois valores diferentes (PowerShell), um para `JWT_SECRET` e outro para `STORAGE_URL_SECRET`:
@@ -88,6 +108,7 @@ Guarde-os só no painel do Render. Trocar o `JWT_SECRET` depois desloga todo mun
    | `CORS_ALLOWED_ORIGINS` | `https://gym-work-front.vercel.app` |
    | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | do passo 2 |
    | `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | do passo 2.1 |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | do passo 2.2 |
 
    Já vêm do `Dockerfile` e não precisam ser criadas: `SPRING_PROFILES_ACTIVE=prod`,
    `STORAGE_DIR=/data/photos`. A porta vem da `PORT` do Render.

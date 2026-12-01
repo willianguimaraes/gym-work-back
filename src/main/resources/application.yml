@@ -67,6 +67,12 @@ app:
       region: ${S3_REGION:auto}
       access-key: ${R2_ACCESS_KEY_ID:}
       secret-key: ${R2_SECRET_ACCESS_KEY:}
+  # Notificações Web Push (aviso de fim do descanso). Sem as chaves VAPID ficam desligadas.
+  # Gerar as chaves: docs/DEPLOY.md. O subject identifica o servidor para Apple/Google.
+  push:
+    public-key: ${VAPID_PUBLIC_KEY:}
+    private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:${app.auth.frontend-url}}
 
 management:
   endpoints:

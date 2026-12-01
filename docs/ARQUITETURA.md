@@ -125,6 +125,7 @@ erDiagram
     BODY_ASSESSMENTS ||--o{ BODY_MEASUREMENTS : "medidas"
     BODY_ASSESSMENTS ||--o{ PROGRESS_PHOTOS : "fotos"
     USERS ||--o{ MEASUREMENT_REFERENCES : "onde medir"
+    USERS ||--o{ PUSH_SUBSCRIPTIONS : "aparelhos"
 ```
 
 ### 3.2 Entidades
@@ -176,6 +177,12 @@ Todas as tabelas têm `id UUID` (gerado pela aplicação), `created_at` e `updat
 | `body_measurements` | assessment_id, user_id, type (SHOULDERS, CHEST, WAIST, ABDOMEN, ARM_RIGHT, ARM_LEFT, FOREARM_RIGHT, …, CALF_LEFT), value_cm | Uma linha por medida informada — medida não informada simplesmente não existe. |
 | `measurement_references` | user_id, type, note (até 200) | Ponto de referência pessoal de cada medida ("3 cm acima do umbigo"), mostrado no formulário para medir sempre no mesmo lugar. Único por usuário e medida (v1.1, migration V7). |
 | `progress_photos` | assessment_id, user_id, position (FRONT, RIGHT, LEFT, BACK, OTHER), storage_key, content_type, size_bytes, width, height | O arquivo fica no storage; o banco guarda só a referência. |
+
+**Notificações**
+
+| Tabela | Campos principais | Observações |
+| --- | --- | --- |
+| `push_subscriptions` | user_id, endpoint (único), p256dh, auth | Inscrição Web Push de cada aparelho, para o aviso de fim do descanso. Apagada quando o serviço de push responde 404/410 (app desinstalado ou permissão revogada) (v1.2, migration V8). |
 
 ### 3.3 Decisões principais
 
@@ -341,6 +348,15 @@ Prefixo `/api`. Todos exigem JWT, exceto os marcados com 🔓. Listagens são pa
 | GET | `/photos/{id}/url` | URL assinada temporária |
 | GET 🔓 | `/files/{token}` | Entrega o arquivo se a assinatura for válida |
 | DELETE | `/photos/{id}` | |
+
+**Notificações (v1.2)**
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/push/config` | `{ enabled, publicKey }`: se o servidor tem chaves VAPID |
+| PUT / DELETE | `/push/subscription` | Ativa / desativa este aparelho (corpo = `PushSubscription.toJSON()`) |
+| PUT | `/push/rest-alarm` | `{ endpoint, endsAt, label }`: agenda o aviso; um novo substitui o anterior; até 30 min |
+| DELETE | `/push/rest-alarm` | Cancela o aviso (descanso pulado, treino encerrado) |
 
 **Relatórios**
 
@@ -518,6 +534,7 @@ Cada etapa termina com: build e testes passando, verificação no navegador em t
 **Decisões de implementação da Etapa 6** (sem mudar nenhuma das ambiguidades A1–A14):
 
 - **Storage:** `StorageService` com implementação em disco (`STORAGE_DIR`, fora de qualquer pasta servida). A chave do arquivo é aleatória (`photos/{uuid}.jpg`), sem o ID do usuário. Desde a v1.1 há também `S3StorageService` (AWS SDK v2, cliente HTTP do JDK), usado quando `R2_BUCKET` está definido: bucket privado no Cloudflare R2, mesmas chaves e mesma URL assinada. Sem bucket, continua o disco (desenvolvimento e testes).
+- **Aviso de fim do descanso (v1.2):** com o celular bloqueado o iOS pausa o app, então o cronômetro não toca. Ao começar o descanso o app agenda o aviso na API (`/push/rest-alarm`), que o envia por **Web Push** na hora certa. A cifra (RFC 8291) e a assinatura VAPID (RFC 8292) usam só o JDK, sem biblioteca. O agendamento fica em memória: se a API reiniciar no meio de um descanso, aquele aviso se perde, e o cronômetro do app continua certo. A API só envia para hosts de serviços de push conhecidos (Apple, Google, Mozilla, Microsoft), nunca para uma URL qualquer vinda do aparelho. A preferência é do aparelho (`localStorage`), não da conta. No iPhone, só funciona no app instalado na tela inicial (iOS 16.4+).
 - **URL assinada:** `/api/files/{token}`, com token = chave + vencimento assinados com HMAC-SHA256 (`STORAGE_URL_SECRET`), válido por 5 minutos. A resposta de cada foto já traz a URL; o app pede outra se ela vencer. Token inválido, vencido ou de arquivo apagado → 404.
 - **Validação do arquivo:** tipo real pelos primeiros bytes (JPEG, PNG ou WebP), até 10 MB e até 12 fotos por avaliação. Nome e Content-Type enviados são ignorados.
 - **Privacidade:** o app reduz a foto (máx. 1600 px) e a regrava em JPEG antes do envio, o que remove os metadados EXIF, inclusive a localização GPS. Uploads feitos direto na API (fora do app) guardam o arquivo como veio.

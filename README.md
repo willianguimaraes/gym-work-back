@@ -84,6 +84,8 @@ Lista completa em [`.env.example`](.env.example).
 | `R2_BUCKET` | vazio | não (com ele, as fotos vão para o Cloudflare R2 em vez de `STORAGE_DIR`) |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | vazios | só com `R2_BUCKET` |
 | `S3_ENDPOINT`, `S3_REGION` | endpoint do R2, `auto` | não (outro serviço compatível com S3) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | vazias | não (com elas, a API envia o aviso de fim do descanso por notificação; ver `docs/DEPLOY.md`, passo 2.2) |
+| `VAPID_SUBJECT` | `FRONTEND_URL` | não (contato do servidor para Apple/Google; precisa começar com `https://` ou `mailto:`) |
 
 ## Autenticação
 
@@ -149,6 +151,9 @@ Lista completa em [`.env.example`](.env.example).
 | GET | `/api/assessments/trend` | JWT | Peso, gordura e medidas para gráficos |
 | GET | `/api/measurement-references` | JWT | Pontos de referência pessoais das medidas |
 | PUT | `/api/measurement-references/{type}` | JWT | Grava a referência de uma medida (texto vazio apaga) |
+| GET | `/api/push/config` | JWT | Se o servidor envia notificações e a chave pública VAPID |
+| PUT / DELETE | `/api/push/subscription` | JWT | Ativa / desativa as notificações neste aparelho |
+| PUT / DELETE | `/api/push/rest-alarm` | JWT | Agenda / cancela o aviso de fim do descanso |
 | POST | `/api/assessments/{id}/photos?position=` | JWT | Envia foto (multipart `file`; JPEG/PNG/WebP, até 10 MB) |
 | GET | `/api/photos/{id}/url` | JWT | Nova URL temporária da foto |
 | PATCH / DELETE | `/api/photos/{id}` | JWT | Muda a posição / exclui a foto |
