@@ -17,7 +17,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -44,13 +46,37 @@ public class AssessmentController {
 
     private final AssessmentService assessmentService;
     private final PhotoService photoService;
+    private final MeasurementReferenceService referenceService;
 
-    public AssessmentController(AssessmentService assessmentService, PhotoService photoService) {
+    public AssessmentController(
+            AssessmentService assessmentService,
+            PhotoService photoService,
+            MeasurementReferenceService referenceService) {
         this.assessmentService = assessmentService;
         this.photoService = photoService;
+        this.referenceService = referenceService;
     }
 
     public record PositionRequest(@NotNull PhotoPosition position) {
+    }
+
+    /** Texto vazio ou nulo apaga a referência. */
+    public record ReferenceRequest(@Size(max = 200) String note) {
+    }
+
+    @GetMapping("/measurement-references")
+    @Operation(summary = "Pontos de referência pessoais das medidas (onde medir cada uma)")
+    public Map<MeasurementType, String> references(@CurrentUserId UUID userId) {
+        return referenceService.list(userId);
+    }
+
+    @PutMapping("/measurement-references/{type}")
+    @Operation(summary = "Grava a referência de uma medida (texto vazio apaga); devolve todas")
+    public Map<MeasurementType, String> saveReference(
+            @CurrentUserId UUID userId,
+            @PathVariable MeasurementType type,
+            @Valid @RequestBody ReferenceRequest request) {
+        return referenceService.save(userId, type, request.note());
     }
 
     @GetMapping("/assessments")
