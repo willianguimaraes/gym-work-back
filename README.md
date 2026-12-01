@@ -38,6 +38,11 @@ docker compose up -d
 
 O `docker-compose.yml` sobe o PostgreSQL em `localhost:5432` (banco, usuário e senha: `gymwork`, só para desenvolvimento) e o Mailpit, que captura os e-mails de recuperação de senha. As tabelas são criadas pelo Flyway ao iniciar a API.
 
+## Deploy
+
+Imagem Docker de produção no `Dockerfile` (perfil `prod`, porta pela variável `PORT`). Passo a passo
+com Render, Neon e Vercel em [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Perfis
 
 | Perfil | Uso |

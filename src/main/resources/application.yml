@@ -35,7 +35,8 @@ spring:
     port: ${MAIL_PORT:587}
 
 server:
-  port: ${SERVER_PORT:8080}
+  # SERVER_PORT, ou PORT (definida por plataformas como o Render), ou 8080
+  port: ${SERVER_PORT:${PORT:8080}}
 
 app:
   jwt:
