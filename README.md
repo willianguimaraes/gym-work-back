@@ -144,6 +144,8 @@ Lista completa em [`.env.example`](.env.example).
 | GET / PUT / DELETE | `/api/assessments/{id}` | JWT | Detalhe com medidas e fotos / edita / exclui |
 | GET | `/api/assessments/compare?a=&b=` | JWT | Comparativo entre duas avaliações |
 | GET | `/api/assessments/trend` | JWT | Peso, gordura e medidas para gráficos |
+| GET | `/api/measurement-references` | JWT | Pontos de referência pessoais das medidas |
+| PUT | `/api/measurement-references/{type}` | JWT | Grava a referência de uma medida (texto vazio apaga) |
 | POST | `/api/assessments/{id}/photos?position=` | JWT | Envia foto (multipart `file`; JPEG/PNG/WebP, até 10 MB) |
 | GET | `/api/photos/{id}/url` | JWT | Nova URL temporária da foto |
 | PATCH / DELETE | `/api/photos/{id}` | JWT | Muda a posição / exclui a foto |
