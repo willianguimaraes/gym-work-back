@@ -124,6 +124,7 @@ erDiagram
     USERS ||--o{ BODY_ASSESSMENTS : "registra"
     BODY_ASSESSMENTS ||--o{ BODY_MEASUREMENTS : "medidas"
     BODY_ASSESSMENTS ||--o{ PROGRESS_PHOTOS : "fotos"
+    USERS ||--o{ MEASUREMENT_REFERENCES : "onde medir"
 ```
 
 ### 3.2 Entidades
@@ -173,6 +174,7 @@ Todas as tabelas têm `id UUID` (gerado pela aplicação), `created_at` e `updat
 | --- | --- | --- |
 | `body_assessments` | user_id, assessed_on, weight_kg?, height_cm?, body_fat_pct?, notes | Todos os valores são opcionais. |
 | `body_measurements` | assessment_id, user_id, type (SHOULDERS, CHEST, WAIST, ABDOMEN, ARM_RIGHT, ARM_LEFT, FOREARM_RIGHT, …, CALF_LEFT), value_cm | Uma linha por medida informada — medida não informada simplesmente não existe. |
+| `measurement_references` | user_id, type, note (até 200) | Ponto de referência pessoal de cada medida ("3 cm acima do umbigo"), mostrado no formulário para medir sempre no mesmo lugar. Único por usuário e medida (v1.1, migration V7). |
 | `progress_photos` | assessment_id, user_id, position (FRONT, RIGHT, LEFT, BACK, OTHER), storage_key, content_type, size_bytes, width, height | O arquivo fica no storage; o banco guarda só a referência. |
 
 ### 3.3 Decisões principais
@@ -333,6 +335,8 @@ Prefixo `/api`. Todos exigem JWT, exceto os marcados com 🔓. Listagens são pa
 | GET | `/assessments/compare?a=&b=` | Comparativo entre duas datas |
 | GET | `/assessments/trend` | Peso, gordura e medidas para gráficos (adicionado na Etapa 6) |
 | PATCH | `/photos/{id}` | Muda a posição da foto (adicionado na Etapa 6) |
+| GET | `/measurement-references` | Referências pessoais das medidas, `{ "ABDOMEN": "3 cm acima do umbigo" }` (v1.1) |
+| PUT | `/measurement-references/{type}` | Grava a referência de uma medida; texto vazio apaga. Devolve todas (v1.1) |
 | POST | `/assessments/{id}/photos` | Upload (multipart; JPEG/PNG/WebP, até 10 MB) |
 | GET | `/photos/{id}/url` | URL assinada temporária |
 | GET 🔓 | `/files/{token}` | Entrega o arquivo se a assinatura for válida |

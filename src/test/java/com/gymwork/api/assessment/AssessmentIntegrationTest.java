@@ -228,6 +228,8 @@ class AssessmentIntegrationTest extends IntegrationTest {
         String keep = read(client.post("/api/assessments", "{\"assessedOn\":\"%s\"}".formatted(TODAY)), "$.id");
         String first = read(upload(owner, id, png(10, 10), "a.png", "FRONT"), "$.url");
         String second = read(upload(owner, keep, png(10, 10), "b.png", "FRONT"), "$.url");
+        client.put("/api/measurement-references/WAIST", "{\"note\":\"Na linha do umbigo\"}")
+                .andExpect(status().isOk());
 
         client.delete("/api/assessments/{id}", id).andExpect(status().isNoContent());
         mvc.perform(get(first)).andExpect(status().isNotFound());
@@ -236,9 +238,38 @@ class AssessmentIntegrationTest extends IntegrationTest {
         UUID userId = jdbc.queryForObject("select id from users where email = ?", UUID.class, email);
         client.deleteJson("/api/me", "{\"password\":\"%s\"}".formatted(PASSWORD)).andExpect(status().isNoContent());
         mvc.perform(get(second)).andExpect(status().isNotFound());
-        for (String table : java.util.List.of("body_assessments", "body_measurements", "progress_photos")) {
+        for (String table : java.util.List.of(
+                "body_assessments", "body_measurements", "progress_photos", "measurement_references")) {
             assertThat(jdbc.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, userId))
                     .as(table).isZero();
         }
+    }
+
+    @Test
+    void savesPersonalMeasurementReferencesPerUser() throws Exception {
+        api.get("/api/measurement-references").andExpect(status().isOk()).andExpect(content().json("{}"));
+
+        api.put("/api/measurement-references/ABDOMEN", "{\"note\":\"  3 cm acima do umbigo  \"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ABDOMEN").value("3 cm acima do umbigo"));
+        api.put("/api/measurement-references/ARM_RIGHT", "{\"note\":\"Contraído, 12 cm do cotovelo\"}")
+                .andExpect(status().isOk());
+        api.put("/api/measurement-references/ABDOMEN", "{\"note\":\"Na linha do umbigo\"}")
+                .andExpect(jsonPath("$.ABDOMEN").value("Na linha do umbigo"))
+                .andExpect(jsonPath("$.ARM_RIGHT").value("Contraído, 12 cm do cotovelo"));
+
+        // texto vazio apaga
+        api.put("/api/measurement-references/ARM_RIGHT", "{\"note\":\" \"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ARM_RIGHT").doesNotExist());
+
+        // cada usuário vê só as suas
+        new ApiClient(mvc, register(uniqueEmail())).get("/api/measurement-references")
+                .andExpect(content().json("{}"));
+
+        api.put("/api/measurement-references/WAIST", "{\"note\":\"%s\"}".formatted("x".repeat(201)))
+                .andExpect(status().isBadRequest());
+        api.put("/api/measurement-references/NECK", "{\"note\":\"x\"}").andExpect(status().isBadRequest());
+        api.get("/api/measurement-references").andExpect(jsonPath("$.length()").value(1));
     }
 }
