@@ -6,21 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Component;
 
 /** Arquivos em disco, numa pasta privada configurável ({@code app.storage.local-dir}). */
-@Component
 class LocalStorageService implements StorageService {
 
     private static final Logger log = LoggerFactory.getLogger(LocalStorageService.class);
-
-    /** Chaves são geradas pela aplicação; mesmo assim, só caracteres seguros (sem "..", sem "\"). */
-    private static final Pattern SAFE_KEY = Pattern.compile("[a-z0-9-]+(/[a-z0-9-]+)*\\.[a-z0-9]+");
 
     private final Path root;
 
@@ -62,10 +56,7 @@ class LocalStorageService implements StorageService {
     }
 
     private Path resolve(String key) {
-        if (key == null || !SAFE_KEY.matcher(key).matches()) {
-            throw new IllegalArgumentException("Chave de arquivo inválida");
-        }
-        Path path = root.resolve(key).normalize();
+        Path path = root.resolve(StorageKeys.requireSafe(key)).normalize();
         if (!path.startsWith(root)) {
             throw new IllegalArgumentException("Chave de arquivo inválida");
         }

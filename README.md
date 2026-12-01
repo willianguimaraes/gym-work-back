@@ -71,7 +71,7 @@ Lista completa em [`.env.example`](.env.example).
 | --- | --- | --- |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | banco do Docker | sim |
 | `JWT_SECRET` | segredo de dev | sim (mínimo 32 caracteres aleatórios) |
-| `JWT_EXPIRATION` | `PT15M` | não |
+| `JWT_EXPIRATION` | `PT30M` | não |
 | `REFRESH_TOKEN_TTL` | `P30D` | não |
 | `AUTH_COOKIE_SECURE` | `false` em dev, `true` em prod | — |
 | `FRONTEND_URL` | `http://localhost:5173` | sim (usada nos links dos e-mails) |
@@ -81,10 +81,13 @@ Lista completa em [`.env.example`](.env.example).
 | `MAIL_FROM` | `Gym Work <no-reply@gymwork.local>` | não |
 | `STORAGE_DIR` | `./data/uploads` | sim (pasta privada das fotos) |
 | `STORAGE_URL_SECRET` | segredo de dev | sim (mínimo 32 caracteres aleatórios) |
+| `R2_BUCKET` | vazio | não (com ele, as fotos vão para o Cloudflare R2 em vez de `STORAGE_DIR`) |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | vazios | só com `R2_BUCKET` |
+| `S3_ENDPOINT`, `S3_REGION` | endpoint do R2, `auto` | não (outro serviço compatível com S3) |
 
 ## Autenticação
 
-- **Token de acesso** (JWT, 15 min): vai no corpo do login e deve ser enviado em `Authorization: Bearer <token>`.
+- **Token de acesso** (JWT, 30 min): vai no corpo do login e deve ser enviado em `Authorization: Bearer <token>`.
 - **Refresh token** (30 dias): vai **só** num cookie `gw_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`). A cada `/api/auth/refresh` ele é trocado por um novo. Se um token já trocado for reapresentado, a sessão inteira é revogada (detecção de roubo), com tolerância de 10 s para duas abas renovando ao mesmo tempo.
 - Trocar ou redefinir a senha encerra todas as sessões.
 - **Limite de tentativas:** 10 senhas erradas por conta e IP em 15 minutos bloqueiam o login dessa conta naquele IP (429 com `Retry-After`); a recuperação de senha e o cadastro também têm limite por IP. Fica em memória: com várias instâncias, usar um armazenamento compartilhado.

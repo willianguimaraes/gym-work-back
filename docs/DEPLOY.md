@@ -12,9 +12,8 @@ celular ──► gym-work-front.vercel.app ──/api/*──► gym-work-api.o
 - **Render Free:** 512 MB e 0,1 vCPU. O serviço **dorme após 15 min sem acesso** e, ao acordar, o
   Spring Boot leva **cerca de 2 a 2,5 min** para subir (medido com os mesmos limites em Docker).
   O passo 6 mostra como manter acordado.
-- **Fotos de evolução não ficam guardadas:** o disco do Render Free é apagado a cada reinício ou
-  deploy. Até as fotos irem para um armazenamento externo (Cloudflare R2/S3), **não use as fotos em
-  produção** — o resto do app não depende delas.
+- **Fotos de evolução vão para o Cloudflare R2** (passo 2.1): o disco do Render Free é apagado a cada
+  reinício ou deploy, então sem o R2 configurado as fotos se perdem.
 - **Neon Free:** não expira e tem backup; o banco também "dorme" sem uso e acorda em poucos segundos.
 
 ## 1. Banco de dados — Neon
@@ -43,6 +42,25 @@ remetente e gere uma chave SMTP em *SMTP & API*.
 
 Sem e-mail configurado o app funciona; só a recuperação de senha falha ao enviar.
 
+## 2.1 Fotos — Cloudflare R2
+
+O R2 guarda as fotos fora do Render (grátis até 10 GB). O bucket é **privado**: a API lê os arquivos e
+os entrega por URL assinada, então não precisa de acesso público, domínio nem CORS.
+
+1. Em <https://dash.cloudflare.com>, abra **R2 Object Storage** e ative o plano (pede um cartão; o uso
+   do app fica dentro da cota gratuita).
+2. **Create bucket**, por exemplo `gym-work`. Em *Location*, use *Automatic* ou a dica
+   **Eastern North America (ENAM)**. Deixe *Public access* desligado.
+3. **Manage R2 API Tokens → Create API token**, com *Object Read & Write*, restrito a esse bucket e
+   *TTL Forever*. Copie as chaves: a secreta só aparece uma vez.
+4. Variáveis no Render:
+   - `R2_BUCKET` = nome do bucket
+   - `R2_ACCOUNT_ID` = Account ID (aparece na página do R2)
+   - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` = as chaves do token
+
+Com `R2_BUCKET` preenchido, o log de start mostra `Fotos no bucket ...`. Se faltar alguma das outras
+três, a API não sobe e o log diz qual configurar.
+
 ## 3. Segredos
 
 Gere dois valores diferentes (PowerShell), um para `JWT_SECRET` e outro para `STORAGE_URL_SECRET`:
@@ -69,6 +87,7 @@ Guarde-os só no painel do Render. Trocar o `JWT_SECRET` depois desloga todo mun
    | `FRONTEND_URL` | `https://gym-work-front.vercel.app` (vai nos links de redefinir senha) |
    | `CORS_ALLOWED_ORIGINS` | `https://gym-work-front.vercel.app` |
    | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | do passo 2 |
+   | `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | do passo 2.1 |
 
    Já vêm do `Dockerfile` e não precisam ser criadas: `SPRING_PROFILES_ACTIVE=prod`,
    `STORAGE_DIR=/data/photos`. A porta vem da `PORT` do Render.
@@ -107,7 +126,7 @@ a API a cada 10 minutos evita a espera de ~2 min ao abrir o app:
 
 ## Limitações conhecidas desta versão
 
-- **Fotos** (ver acima): precisam de armazenamento externo antes de serem usadas.
+- **Fotos enviadas antes do R2** ficaram no disco do Render e já se perderam; as novas ficam no bucket.
 - **Limite de tentativas** fica em memória: zera quando o serviço reinicia e vale para uma
   instância só. O IP vem do `X-Forwarded-For`; quem chamar a URL do Render direto pode forjar esse
   cabeçalho e contornar o limite por IP.
